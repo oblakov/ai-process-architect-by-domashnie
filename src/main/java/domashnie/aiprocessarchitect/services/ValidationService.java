@@ -2,6 +2,9 @@ package domashnie.aiprocessarchitect.services;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Map;
 
 import org.springframework.stereotype.Service;
 
@@ -23,7 +26,126 @@ public class ValidationService {
                 errors.add("Неверно заполненное количество операций");
             }
             if(process.get("hourly_cost_rub")==null || !process.get("hourly_cost_rub").isNumber() || process.get("hourly_cost_rub").doubleValue() < 0){
-                errors.add("Неверно заполненное количество процессов");
+                errors.add("Неверно заполненная стоимость часа работы");
+            }
+
+            JsonNode steps = process.get("steps");
+
+            if(steps==null || !steps.isArray()){
+                errors.add("Неверно заполненный список этапов");
+            }
+            else{
+                if(steps.size()<1 || steps.size()>30){
+                    errors.add("Неверное количество этапов, должно быть от 1 до 30");
+                }
+
+                Set<String> stepIds = new HashSet<>();
+
+                for(int i=0; i<steps.size(); i++){
+                    JsonNode step = steps.get(i);
+
+                    if(step==null || !step.isObject()){
+                        errors.add("Неверно заполненный этап " + i);
+                        continue;
+                    }
+
+                    JsonNode stepId = step.get("step_id");
+
+                    if(stepId==null || !stepId.isString() || stepId.asString().isEmpty()){
+                        errors.add("Неверно заполненный id этапа " + i);
+                    }
+                    else if(!stepIds.add(stepId.asString())){
+                        errors.add("Повторяющийся id этапа " + i);
+                    }
+
+                    if(step.get("name")==null || !step.get("name").isString() || step.get("name").asString().isEmpty()){
+                        errors.add("Неверно заполненное имя этапа " + i);
+                    }
+
+                    if(step.get("role")==null || !step.get("role").isString() || step.get("role").asString().isEmpty()){
+                        errors.add("Неверно заполненная роль этапа " + i);
+                    }
+
+                    JsonNode actionType = step.get("action_type");
+
+                    if(actionType==null || !actionType.isString() ||
+                        !Set.of("data_entry", "document_analysis", "rule_check",
+                                "data_lookup", "expert_judgment", "approval",
+                                "notification", "reporting", "other").contains(actionType.asString())){
+                        errors.add("Неверно заполненный тип действия этапа " + i);
+                    }
+
+                    if(step.get("processing_min")==null || !step.get("processing_min").isNumber() || step.get("processing_min").doubleValue()<0){
+                        errors.add("Неверно заполненное время обработки этапа " + i);
+                    }
+
+                    if(step.get("waiting_min")==null || !step.get("waiting_min").isNumber() || step.get("waiting_min").doubleValue()<0){
+                        errors.add("Неверно заполненное время ожидания этапа " + i);
+                    }
+
+                    JsonNode automationPolicy = step.get("automation_policy");
+
+                    if(automationPolicy==null || !automationPolicy.isString() ||
+                        !Set.of("allow", "human_review", "manual_only").contains(automationPolicy.asString())){
+                        errors.add("Неверно заполненная политика автоматизации этапа " + i);
+                    }
+
+                    JsonNode nextSteps = step.get("next_steps");
+
+                    if(nextSteps==null || !nextSteps.isArray()){
+                        errors.add("Неверно заполненный список следующих этапов для этапа " + i);
+                    }
+                    else{
+                        Set<String> nextIds = new HashSet<>();
+
+                        for(JsonNode next : nextSteps){
+                            if(next==null || !next.isString() || next.asString().isEmpty()){
+                                errors.add("Неверно заполненный id следующего этапа у этапа " + i);
+                            }
+                            else if(!nextIds.add(next.asString())){
+                                errors.add("Повторяющийся id следующего этапа у этапа " + i);
+                            }
+                        }
+                    }
+
+                    JsonNode errorRate = step.get("error_rate");
+
+                    if(errorRate!=null && (!errorRate.isNumber() || errorRate.doubleValue()<0 || errorRate.doubleValue()>1)){
+                        errors.add("Неверно заполненная вероятность ошибки этапа " + i);
+                    }
+
+                    JsonNode description = step.get("description");
+
+                    if(description!=null && !description.isString()){
+                        errors.add("Неверно заполненное описание этапа " + i);
+                    }
+
+                    for(Map.Entry<String,JsonNode> field : step.properties()){
+                        if(!Set.of("step_id", "name", "role", "action_type",
+                                "processing_min", "waiting_min", "automation_policy",
+                                "next_steps", "error_rate", "description").contains(field.getKey())){
+                            errors.add("Лишнее поле " + field.getKey() + " в этапе " + i);
+                        }
+                    }
+                }
+
+                for(int i=0; i<steps.size(); i++){
+                    JsonNode step = steps.get(i);
+
+                    if(step==null || !step.isObject()){
+                        continue;
+                    }
+
+                    JsonNode nextSteps = step.get("next_steps");
+
+                    if(nextSteps!=null && nextSteps.isArray()){
+                        for(JsonNode next : nextSteps){
+                            if(next!=null && next.isString() && !next.asString().isEmpty() && !stepIds.contains(next.asString())){
+                                errors.add("Этап " + i + " ссылается на несуществующий этап: " + next.asString());
+                            }
+                        }
+                    }
+                }
             }
         }
         else{
