@@ -2,8 +2,4 @@ package domashnie.aiprocessarchitect.dto;
 
 import java.util.List;
 
-    public record ValidationResponse(
-    boolean valid,
-    List<String> errors
-) {}
-
+    public record ValidationResponse(boolean valid,List<String> errors) {}
