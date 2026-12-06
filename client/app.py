@@ -266,13 +266,10 @@ def show_rec_detail(rec, base: dict):
                 for key, title in (("risk", "Риск"), ("limitations", "Ограничения")):
                     if o.get(key):
                         st.markdown(f"{title}: {o[key]}")
-                st.caption("Статус эффекта: пользовательская гипотеза, не подтверждённый факт. "
-                           "Сокращение ожидания не следует автоматически из сокращения работы.")
-    with st.expander("Сырой JSON рекомендаций"):
-        st.json(rec, expanded=2)
+               
 
 
-# ───────── session_state ─────────
+
 s = st.session_state
 
 
@@ -377,7 +374,7 @@ st.caption(proc.get("description") or "Анализ, оптимизация и �
 
 c1, c2, c3, c4 = st.columns(4)
 with c1.container(border=True):
-    st.metric("Объём в месяц", f"{fmt(ap['volume'])} заявок")
+    st.metric("Объём в месяц", f"{fmt(ap['volume'])}")
 with c2.container(border=True):
     st.metric("Стоимость часа", f"{fmt(ap['rate'], 'rub')} ₽")
 with c3.container(border=True):
@@ -418,7 +415,7 @@ def diff(key):
 
 
 with st.container(border=True):
-    st.subheader("Потенциальный эффект (гипотеза)")
+    st.subheader("Потенциальный эффект")
     for col, label, key, unit, kind in zip(
             st.columns(4), ("Активная работа", "Полный цикл", "Трудозатраты", "Валовая экономия"),
             ("activeMinutes", "fullTime", "hourMonth", "moneyMonth"),
@@ -496,9 +493,6 @@ with tab2:
     errs = validate_scn(proc, scn)
     if errs:
         st.warning("Чтобы пересчитать сценарий, исправьте:\n" + "\n".join(f"- {e}" for e in errs))
-    st.download_button("Скачать сценарий To-Be (JSON)", disabled=bool(errs), mime="application/json",
-                       data=json.dumps(scenario_json(proc, scn, s.volume, s.rate), ensure_ascii=False, indent=2),
-                       file_name=f"{proc['process_id']}_to_be_scenario.json")
 
 with tab3:
     show_rec_detail(s.rec, base)
@@ -511,18 +505,8 @@ with tab4:
                    "Ошибки": x.get("error_rate"), "Политика": x.get("automation_policy"),
                    "Следующие": ", ".join(x.get("next_steps", [])) or "—"}
                   for x in proc.get("steps", [])], hide_index=True, use_container_width=True)
-    with st.expander("Методика расчёта (CALCULATION_RULES)", expanded=True):
-        st.markdown("""
-- `active = Σ processing_min`, `waiting = Σ waiting_min`, `cycle = active + waiting`
-- `labor_hours = объём × active / 60`, `labor_cost = labor_hours × ставка`
-- To-Be: те же формулы; для времени этапа **либо** прямое значение, **либо** коэффициент от исходного As-Is, не оба
-- `сокращение, % = (As-Is − To-Be) / As-Is × 100`, если As-Is > 0
-- `error_rate` в формулы не входит, это диагностика
-- стоимость — условная **валовая экономия трудозатрат**, не ROI; сокращение ожидания — отдельное допущение
-- минуты и часы показаны до 1 знака, рубли без копеек
-""")
-    with st.expander("Исходный JSON"):
-        st.json(proc, expanded=2)
+    
+
 
 col_chart, col_rec = st.columns(2)
 with col_chart.container(border=True):
@@ -553,5 +537,3 @@ if recalc_clicked:
         except requests.exceptions.RequestException as e:
             st.error(f"Ошибка пересчёта: {e}")
 
-with st.expander("Отладка: session_state"):
-    st.write(dict(st.session_state))
