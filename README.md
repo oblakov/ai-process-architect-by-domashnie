@@ -22,7 +22,7 @@ GROQ_API_KEY=your_groq_api_key
 
 ```powershell
 cd client
-uv run --locked streamlit run app.py --server.port 8501
+uv run streamlit run app.py --server.port 8501
 ```
 
 
