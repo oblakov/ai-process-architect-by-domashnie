@@ -423,8 +423,6 @@ with st.container(border=True):
         with col:
             st.caption(label)
             st.markdown(f"##### :green[{fmt(diff(key), kind)}\u00a0{unit}]")
-    st.caption("Валовая экономия трудозатрат считается до расходов на внедрение и сопровождение: это не ROI. "
-               "Значения To-Be — пользовательские гипотезы, а не подтверждённый эффект.")
 
 # ───────── Основная часть ─────────
 tab1, tab2, tab3, tab4 = st.tabs(["Результаты анализа", "Сценарий To-Be", "Рекомендации (детально)",
@@ -498,7 +496,6 @@ with tab3:
     show_rec_detail(s.rec, base)
 
 with tab4:
-    st.success("Валидация на бэкенде пройдена")
     st.markdown(f"Распознано: **{len(proc.get('steps', []))}** этапов, **{n_links}** связей.")
     st.dataframe([{"ID": x["step_id"], "Этап": x.get("name"), "Роль": x.get("role"), "Тип": x.get("action_type"),
                    "Работа, мин": x.get("processing_min"), "Ожидание, мин": x.get("waiting_min"),

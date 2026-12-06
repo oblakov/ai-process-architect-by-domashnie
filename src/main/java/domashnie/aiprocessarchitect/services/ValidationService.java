@@ -138,12 +138,35 @@ public class ValidationService {
 
                     JsonNode nextSteps = step.get("next_steps");
 
-                    if(nextSteps!=null && nextSteps.isArray()){
-                        for(JsonNode next : nextSteps){
-                            if(next!=null && next.isString() && !next.asString().isEmpty() && !stepIds.contains(next.asString())){
-                                errors.add("Этап " + i + " ссылается на несуществующий этап: " + next.asString());
-                            }
+                    if (nextSteps == null || !nextSteps.isArray()) {
+                        continue;
+                    }
+
+                    for (JsonNode next : nextSteps) {
+                        if (next.isString() && !next.asString().isEmpty() && !stepIds.contains(next.asString())) {
+                            errors.add("Этап " + i + " ссылается на несуществующий этап: " + next.asString());
                         }
+                    }
+
+                    if (i == steps.size() - 1) {
+                        if (!nextSteps.isEmpty()) {
+                            errors.add("У последнего этапа поле next_steps должно быть пустым");
+                        }
+                        continue;
+                    }
+
+                    if (nextSteps.size() != 1) {
+                        errors.add("Этап на позиции " + (i + 1) + " должен иметь ровно одну ссылку в next_steps");
+                        continue;
+                    }
+
+                    JsonNode expectedNextId = steps.get(i + 1).path("step_id");
+                    JsonNode actualNextId = nextSteps.get(0);
+                    if (expectedNextId.isString() && !expectedNextId.asString().isEmpty()
+                            && actualNextId.isString() && stepIds.contains(actualNextId.asString())
+                            && !expectedNextId.equals(actualNextId)) {
+                        errors.add("Этап на позиции " + (i + 1) + " должен вести к следующему этапу "
+                                + expectedNextId.asString());
                     }
                 }
             }
